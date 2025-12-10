@@ -1,7 +1,7 @@
 # 설정 파일 (보안)
 plane_config.json
-*.json
 !plane_config_template.json
+!config/default.json
 !package.json
 
 # Python
