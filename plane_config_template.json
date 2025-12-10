@@ -1,0 +1,44 @@
+{
+  "// 설명": "Plane 프로젝트 관리를 위한 설정 파일 템플릿",
+  "// 사용법": "이 파일을 plane_config.json으로 복사하고 프로젝트 정보를 입력하세요",
+
+  "plane_url": "YOUR_PLANE_URL",
+  "api_token": "YOUR_API_TOKEN",
+  "workspace": "YOUR_WORKSPACE_SLUG",
+  "project_id": "YOUR_PROJECT_ID",
+
+  "status_patterns": {
+    "// 설명": "이슈 이름 패턴에 따른 상태 자동 분류",
+    "done": [
+      "패턴1",
+      "패턴2"
+    ],
+    "in progress": [
+      "패턴3",
+      "패턴4"
+    ],
+    "backlog": [
+      "패턴5",
+      "패턴6"
+    ]
+  },
+
+  "issues_to_create": [
+    {
+      "name": "이슈 제목",
+      "description_html": "<p>이슈 설명</p>",
+      "priority": "high"
+    }
+  ],
+
+  "daily_update": {
+    "morning": "09:00",
+    "evening": "18:00",
+    "timezone": "Asia/Seoul"
+  },
+
+  "notification": {
+    "enabled": false,
+    "webhook_url": "SLACK_OR_DISCORD_WEBHOOK_URL"
+  }
+}

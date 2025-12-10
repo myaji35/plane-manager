@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""
+Plane CLI - 초간편 Plane 관리 도구
+프로젝트 ID나 이름만으로 즉시 사용 가능
+"""
+
+import os
+import sys
+import json
+from pathlib import Path
+
+# 스크립트 위치에서 config 찾기
+script_dir = Path(__file__).parent.absolute()
+config_file = script_dir / "config" / "default.json"
+
+# PlaneManager import
+sys.path.insert(0, str(script_dir))
+from plane_manager import PlaneManager
+
+def load_default_config():
+    """기본 설정 로드"""
+    if config_file.exists():
+        with open(config_file, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+            # 주석 제거
+            return {k: v for k, v in data.items() if not k.startswith("//")}
+    else:
+        print(f"❌ 설정 파일을 찾을 수 없습니다: {config_file}")
+        sys.exit(1)
+
+def get_project_id(project_name, config):
+    """프로젝트 이름을 ID로 변환"""
+    # UUID 형식이면 그대로 반환
+    if '-' in project_name and len(project_name) > 30:
+        return project_name
+
+    # 프로젝트 매핑에서 찾기
+    projects = config.get('projects', {})
+    if project_name in projects:
+        return projects[project_name]
+
+    # 못 찾으면 그대로 사용 (프로젝트 ID일 수도 있음)
+    return project_name
+
+def print_usage():
+    """사용법 출력"""
+    print("""
+📋 Plane CLI - 초간편 사용법
+
+사용법: plane [프로젝트] [명령]
+
+프로젝트:
+  insuregraph  - InsureGraph Pro 프로젝트
+  test         - 테스트 프로젝트
+  <project-id> - 프로젝트 UUID 직접 입력
+
+명령어:
+  status  - 이슈 상태 확인
+  report  - 상태 리포트 생성
+  update  - 이슈 상태 자동 업데이트
+  list    - 전체 이슈 목록
+
+예시:
+  plane insuregraph status   # InsureGraph 상태 확인
+  plane insuregraph update   # 이슈 상태 업데이트
+  plane insuregraph report   # 리포트 생성
+""")
+
+def main():
+    """메인 함수"""
+    if len(sys.argv) < 3:
+        print_usage()
+        sys.exit(0)
+
+    project = sys.argv[1]
+    command = sys.argv[2]
+
+    # 기본 설정 로드
+    config = load_default_config()
+
+    # 프로젝트 ID 결정
+    project_id = get_project_id(project, config)
+    config['project_id'] = project_id
+
+    # 임시 설정 파일 생성
+    temp_config = '/tmp/plane_config_temp.json'
+    with open(temp_config, 'w') as f:
+        json.dump(config, f)
+
+    try:
+        # PlaneManager 실행
+        manager = PlaneManager(temp_config)
+
+        if command == 'status':
+            issues = manager.get_all_issues()
+            print(f"\n📋 프로젝트: {project}")
+            print(f"총 이슈: {len(issues)}개\n")
+            for issue in issues[:10]:
+                seq = issue.get('sequence_id', '?')
+                name = issue.get('name', 'Unknown')[:50]
+                print(f"  INSUR-{seq}: {name}")
+
+        elif command == 'report':
+            report = manager.generate_status_report()
+            print(f"\n프로젝트: {project}")
+            print(report)
+
+        elif command == 'update':
+            print(f"\n🔄 프로젝트 '{project}' 업데이트 중...")
+            results = manager.update_issues_by_pattern(config['status_patterns'])
+            print(f"✅ 완료: {results['updated']}개 업데이트, {results['skipped']}개 유지")
+
+        elif command == 'list':
+            issues = manager.get_all_issues()
+            states = manager.get_project_states()
+
+            state_map = {}
+            for state in states:
+                state_map[state.get('id')] = state.get('name', 'Unknown')
+
+            print(f"\n📋 프로젝트 '{project}' 전체 이슈 ({len(issues)}개)")
+            print("=" * 60)
+
+            # 상태별 분류
+            done = []
+            in_progress = []
+            backlog = []
+
+            for issue in issues:
+                state_name = state_map.get(issue.get('state'), '').lower()
+                if 'done' in state_name:
+                    done.append(issue)
+                elif 'progress' in state_name:
+                    in_progress.append(issue)
+                else:
+                    backlog.append(issue)
+
+            # 출력
+            for category, items in [('✅ Done', done),
+                                   ('🔄 In Progress', in_progress),
+                                   ('📝 Backlog', backlog)]:
+                if items:
+                    print(f"\n{category} ({len(items)}개)")
+                    print("-" * 40)
+                    for issue in items:
+                        seq = issue.get('sequence_id', '?')
+                        name = issue.get('name', 'Unknown')[:50]
+                        print(f"  INSUR-{seq}: {name}")
+
+        else:
+            print(f"❌ 알 수 없는 명령어: {command}")
+            print_usage()
+
+    except Exception as e:
+        print(f"❌ 오류 발생: {e}")
+        sys.exit(1)
+
+    finally:
+        # 임시 파일 삭제
+        if os.path.exists(temp_config):
+            os.remove(temp_config)
+
+if __name__ == "__main__":
+    main()

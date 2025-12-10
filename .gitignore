@@ -1,0 +1,39 @@
+# 설정 파일 (보안)
+plane_config.json
+*.json
+!plane_config_template.json
+!package.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.env
+
+# 로그 파일
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 백업 파일
+*.bak
+*.backup
+*~
+
+# 테스트
+.pytest_cache/
+.coverage
+htmlcov/
